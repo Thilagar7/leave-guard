@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Parent Dashboard</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body class="leave-page">
+
+<div class="container">
+
+    <h2>Parent Dashboard</h2>
+
+    <!-- ========================= -->
+    <!-- PENDING REQUESTS -->
+    <!-- ========================= -->
+    <h3>Pending Requests</h3>
+
+    {% if pending %}
+
+        {% for leave in pending %}
+        <div class="status-box">
+
+            <p><strong>Student:</strong> {{ leave[1] }}</p>
+
+            <p><strong>From:</strong>
+                {{ leave[5].strftime('%d-%b-%Y') if leave[5] else '' }}
+            </p>
+
+            <p><strong>To:</strong>
+                {{ leave[6].strftime('%d-%b-%Y') if leave[6] else '' }}
+            </p>
+
+            <p><strong>Reason:</strong> {{ leave[2] }}</p>
+
+            <button onclick="location.href='{{ url_for('parent_approve', leave_id=leave[0]) }}'">
+                Approve
+            </button>
+
+        </div>
+        <br>
+        {% endfor %}
+
+    {% else %}
+        <p>No pending requests</p>
+    {% endif %}
+
+    <hr>
+
+    <!-- ========================= -->
+    <!-- LEAVE HISTORY -->
+    <!-- ========================= -->
+    <h3>Leave History</h3>
+
+    {% if history %}
+
+        {% for leave in history %}
+        <div class="status-box">
+
+            <p><strong>Student:</strong> {{ leave[1] }}</p>
+
+            <p><strong>From:</strong>
+                {{ leave[5].strftime('%d-%b-%Y') if leave[5] else '' }}
+            </p>
+
+            <p><strong>To:</strong>
+                {{ leave[6].strftime('%d-%b-%Y') if leave[6] else '' }}
+            </p>
+
+            <p><strong>Status:</strong>
+                <span class="status {{ leave[4]|lower|replace(' ', '-') }}">
+                    {{ leave[4] }}
+                </span>
+            </p>
+
+        </div>
+        <br>
+        {% endfor %}
+
+    {% else %}
+        <p>No leave history</p>
+    {% endif %}
+
+    <br>
+
+    <!-- BACK -->
+    <button onclick="history.back()">Back</button>
+
+    <br><br>
+
+    <!-- LOGOUT -->
+    <button onclick="location.href='{{ url_for('logout') }}'">
+        Logout
+    </button>
+
+</div>
+
+</body>
+</html>

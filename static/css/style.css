@@ -1,0 +1,555 @@
+/* ===============================
+   LEAVE FORM PAGE BACKGROUND
+   (DO NOT CHANGE IMAGE)
+================================ */
+.login-page {
+    font-family: Arial, sans-serif;
+
+    background-image: url("../images/13.png");
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: cover;
+
+    min-height: 100vh;
+    margin: 0;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    filter: contrast(1.15) saturate(1.1);
+}
+.leave-page {
+    font-family: Arial, sans-serif;
+
+    background-image: url("../images/13.png"); 
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: cover;
+
+    min-height: 100vh;
+    margin: 0;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+.login-sticker {
+    width: 300px;        /* adjust size here */
+    display: block;
+    margin-bottom: 0;
+    filter: drop-shadow(0 0 8px rgba(255, 215, 120, 0.7));
+}
+
+.login-title {
+    color: #095c6e;
+    text-align: center;
+    font-size: 26px;
+    font-weight: 700;
+
+    text-shadow:
+        0 0 6px rgba(83, 231, 231, 0.9),
+        0 0 12px rgba(162, 255, 255, 0.932);
+}
+
+/* ===============================
+   LEAVE APPLICATION CONTAINER
+================================ */
+.container {
+    position: relative;
+
+    width: 420px;
+    max-width: 90%;
+
+    padding: 20px 24px;
+    margin: 30px auto;
+
+    background: url("../images/12.png") no-repeat center center;
+    background-size: cover;
+
+    border-radius: 15px;
+    overflow: hidden;
+
+    filter: contrast(1.15) saturate(1.1);
+}
+
+/* ===============================
+   FORM TITLE
+================================ */
+.container h2 {
+    text-align: center;
+    margin-bottom: 14px;
+
+    color: #095c6e;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: 1px;
+
+    text-shadow:
+        0 1px 2px rgba(255, 255, 255, 0.9),
+        0 0 6px rgba(64, 226, 244, 0.784);
+}
+
+/* ===============================
+   LABELS (BROWN + GOLDEN SHADOW)
+================================ */
+label {
+    display: block;
+    margin-top: 14px;
+    margin-bottom: 6px;
+
+    font-size: 15px;
+    font-weight: 700;
+    color: #095c6e;
+
+    text-shadow:
+        0 1px 2px rgba(255, 255, 255, 0.9),
+        0 0 5px rgba(80, 210, 233, 0.6);
+}
+
+/* ===============================
+   INPUTS, SELECT, TEXTAREA
+================================ */
+input,
+select,
+textarea {
+    width: 100%;
+    height: 42px;
+
+    padding: 0 14px;
+    margin-bottom: 14px;
+
+    background-color: rgba(255, 248, 240, 0.96);
+    color: #082d32;
+
+    font-size: 15px;
+    font-weight: 500;
+
+    border: 1.5px solid #0c4d54;
+    border-radius: 8px;
+
+    box-sizing: border-box;
+
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+
+    text-shadow:
+        0 1px 1px rgba(96, 230, 230, 0.35);
+    
+
+}
+    input:focus,
+        select:focus,
+        textarea:focus {
+        outline: none;               /* removes default blue border */
+        border: 2px solid #095761;   /* brown border */
+        box-shadow: 0 0 8px rgba(113, 220, 249, 0.7); /* golden glow */
+    }
+/* ===============================
+   PLACEHOLDER TEXT
+================================ */
+input::placeholder,
+textarea::placeholder {
+    color: #082d32;
+}
+
+/* ===============================
+   REASON BOX (REDUCED)
+================================ */
+textarea {
+    height: 72px;
+    resize: none;
+    padding-top: 10px;
+}
+
+/* ===============================
+   FILE INPUT VISIBILITY
+================================ */
+input[type="file"] {
+    background: rgba(255, 245, 230, 0.85);
+    padding: 6px 8px;
+    border-radius: 6px;
+
+    color: #0c4d54;
+    font-weight: 700;
+
+    box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+
+    text-shadow:
+        0 1px 2px rgba(255, 215, 120, 0.9),
+        0 0 4px rgba(255, 255, 255, 0.8);
+}
+
+/* ===============================
+   SUBMIT BUTTON (BROWN GRADIENT)
+================================ */
+button {
+    width: 100%;
+    height: 50px;
+    margin-top: 18px;
+
+    background: linear-gradient(
+        to right,
+        #17869e,
+        #64d4e3,
+        #17869e
+    );
+
+    color: #fff8e1;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+
+    box-shadow: 0 6px 15px rgba(0, 0, 0, 0.3);
+}
+
+button:hover {
+    background: linear-gradient(
+        to right,
+        #1a4d57,
+        #7ddfe6,
+        #1a4d57
+    );
+}
+
+/* Date input box styling */
+input[type="date"] {
+    background-color: #ffffff;
+    border: 2px solid #04524a;
+    color: #095c6e;
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 15px;
+}
+
+/* Calendar icon color (Chrome) */
+input[type="date"]::-webkit-calendar-picker-indicator {
+    filter: invert(30%) sepia(40%) saturate(600%) hue-rotate(340deg);
+    cursor: pointer;
+}
+
+/* Remove default blue focus */
+input[type="date"]:focus {
+    outline: none;
+    box-shadow: 0 0 8px rgba(3, 58, 70, 0.6);
+}
+/* ===============================
+   PARENT PAGE TEXT COLORS
+================================ */
+.parent-page {
+   font-family: Arial, sans-serif;
+
+    background-image: url("../images/13.png");
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: cover;
+
+    min-height: 100vh;
+    margin: 0;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    filter: contrast(1.15) saturate(1.1);
+}
+.parent-page .container h2 {
+    color: #0b4f63; /* Deep teal */
+    font-weight: 700;
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
+}
+
+.parent-page .container p {
+    color: #083d4a; /* Dark blue-teal */
+    font-size: 16px;
+    font-weight: 500;
+}
+
+.parent-page .container label {
+    color: #000000; /* Strong teal */
+    font-weight: 700;
+}
+
+/* Remarks textarea */
+.parent-page textarea {
+    background-color: rgba(255, 255, 255, 0.95);
+    border: 2px solid #1e8ea3;
+    color: #083d4a;
+}
+/* Label styling */
+.parent-page label {
+    color: #000000;          /* Dark teal */
+    font-weight: 700;
+    font-size: 15px;
+}
+
+/* Value styling (text after label) */
+.parent-page p {
+    color: #063f4a;          /* Deep blue */
+    font-size: 16px;
+    font-weight: 500;
+    margin-bottom: 15px;
+}
+.parent-page {
+    position: relative;   /* important */
+    overflow: hidden;
+}
+
+
+
+/* ===============================
+   ERROR MESSAGE
+================================ */
+.error {
+    margin-top: 12px;
+    text-align: center;
+
+    font-size: 14px;
+    font-weight: 600;
+    color: #7c0b12;
+}
+
+/* ===============================
+   PROCTOR PAGE
+================================ */
+.proctor-page {
+   font-family: Arial, sans-serif;
+
+    background-image: url("../images/13.png");
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: cover;
+
+    min-height: 100vh;
+    margin: 0;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    filter: contrast(1.15) saturate(1.1);
+}
+.proctor-page .container h2 {
+    color: #0b4f63; /* Deep teal */
+    font-weight: 700;
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
+}
+
+.proctor-page .container p {
+    color: #083d4a; /* Dark blue-teal */
+    font-size: 16px;
+    font-weight: 500;
+}
+
+.proctor-page .container label {
+    color: #000000; /* Strong teal */
+    font-weight: 700;
+}
+
+/* Remarks textarea */
+.proctor-page textarea {
+    background-color: rgba(255, 255, 255, 0.95);
+    border: 2px solid #1e8ea3;
+    color: #083d4a;
+}
+/* Label styling */
+.proctor-page label {
+    color: #000000;          /* Dark teal */
+    font-weight: 700;
+    font-size: 15px;
+}
+
+/* Value styling (text after label) */
+.proctor-page p {
+    color: #063f4a;          /* Deep blue */
+    font-size: 16px;
+    font-weight: 500;
+    margin-bottom: 15px;
+}
+.leave-status{
+    font-family: Arial, sans-serif;
+
+    background-color: #f3f6fa;   /* simple clean background */
+
+    min-height: 100vh;
+    margin: 0;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+.leave-status .container h2 {
+    color: #0b4f63; /* Deep teal */
+    font-weight: 700;
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
+}
+
+.leave-status .container p {
+    color: #083d4a; /* Dark blue-teal */
+    font-size: 16px;
+    font-weight: 500;
+}
+
+.leave-status .container label {
+    color: #000000; /* Strong teal */
+    font-weight: 700;
+}
+
+/* Remarks textarea */
+.leave-status textarea {
+    background-color: rgba(255, 255, 255, 0.95);
+    border: 2px solid #1e8ea3;
+    color: #083d4a;
+}
+/* Label styling */
+.leave-status label {
+    color: #000000;          /* Dark teal */
+    font-weight: 700;
+    font-size: 15px;
+}
+
+/* Value styling (text after label) */
+.leave-status p {
+    color: #063f4a;          /* Deep blue */
+    font-size: 16px;
+    font-weight: 500;
+    margin-bottom: 15px;
+}
+.leave-status{
+    position: relative;   /* important */
+    overflow: hidden;
+}
+
+/* ===============================
+   LEAVE HISTORY TABLE
+================================ */
+
+.history-table{
+    width:100%;
+    border-collapse:collapse;
+    margin-top:15px;
+}
+
+.history-table th{
+    background:#17869e;
+    color:white;
+    padding:10px;
+    border-radius:4px;
+}
+
+.history-table td{
+    background:rgba(255,255,255,0.9);
+    padding:10px;
+    text-align:center;
+    border-bottom:1px solid #ddd;
+}
+
+/* status colors */
+
+.approved{
+    color:green;
+    font-weight:bold;
+}
+
+.pending{
+    color:orange;
+    font-weight:bold;
+}
+/* ===============================
+   LEAVE STATUS PAGE
+================================ */
+
+.status-box{
+    margin-top:10px;
+    padding:15px;
+
+    background:rgba(255,255,255,0.9);
+
+    border-radius:10px;
+
+    box-shadow:0 4px 10px rgba(0,0,0,0.15);
+}
+
+.status-box p{
+    margin:8px 0;
+    font-size:16px;
+}
+
+/* status colors */
+
+.status{
+    padding:4px 10px;
+    border-radius:6px;
+    font-weight:bold;
+}
+
+.status.pending{
+    color:#d97706;
+}
+
+.status.approved{
+    color:#15803d;
+}
+
+.status.rejected{
+    color:#b91c1c;
+}
+/* ===============================
+   STUDENT DASHBOARD BUTTON LAYOUT
+================================ */
+
+.menu-buttons {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    margin-top: 20px;
+}
+
+/* Bigger buttons for dashboard */
+.menu-buttons button {
+    height: 50px;
+    font-size: 16px;
+    font-weight: 700;
+
+    border-radius: 10px;
+
+    background: linear-gradient(
+        to right,
+        #17869e,
+        #64d4e3,
+        #17869e
+    );
+
+    color: #fff8e1;
+
+    cursor: pointer;
+
+    box-shadow: 0 6px 15px rgba(0, 0, 0, 0.3);
+}
+
+/* Hover effect */
+.menu-buttons button:hover {
+    background: linear-gradient(
+        to right,
+        #1a4d57,
+        #7ddfe6,
+        #1a4d57
+    );
+}
+.cancelled {
+    color: red;
+    font-weight: bold;
+}
+/* Alert Message Styling */
+.alert-message {
+    text-align: center;
+    margin-bottom: 15px;
+    font-size: 16px;
+
+    color: red;
+    font-weight: bold;   /* ensures bold */
+
+    background: #ffe5e5;
+    padding: 10px;
+    border-radius: 8px;
+}

@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Leave History - Leave Guard</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body class="leave-page">
+
+<div class="container">
+
+    <h2>Leave History</h2>
+
+    {% if leaves %}
+
+    <table class="history-table">
+
+        <tr>
+            <th>From Date</th>
+            <th>To Date</th>
+            <th>Days</th>
+            <th>Status</th>
+        </tr>
+
+       {% for leave in leaves %}
+<tr>
+    <td>{{ leave[5].strftime('%d-%b-%Y') if leave[5] else '' }}</td>
+    <td>{{ leave[6].strftime('%d-%b-%Y') if leave[6] else '' }}</td>
+    <td>{{ (leave[6] - leave[5]).days + 1 if leave[5] and leave[6] else '' }}</td>
+    <td class="{{ leave[4]|lower }}">{{ leave[4] }}</td>
+</tr>
+{% endfor %}
+
+    </table>
+
+    {% else %}
+        <p>No leave history available.</p>
+    {% endif %}
+
+    <br>
+
+    <button onclick="location.href='{{ url_for('status') }}'">
+        Back to Status
+    </button>
+
+    <br><br>
+
+    <button onclick="location.href='{{ url_for('logout') }}'">
+        Logout
+    </button>
+   
+
+</div>
+
+</body>
+</html>

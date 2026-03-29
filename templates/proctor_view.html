@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Proctor Dashboard - Leave Guard</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body class="leave-page">
+
+    <div class="container">
+
+        <h2>Proctor Dashboard</h2>
+
+        {% if leaves %}
+
+        {% for leave in leaves %}
+        <div class="status-box">
+
+            <p><strong>Student:</strong> {{ leave[1] }}</p>
+
+            <p><strong>From Date:</strong><br>
+                {{ leave[5].strftime('%d-%b-%Y') if leave[5] else '' }}
+            </p>
+
+            <p><strong>To Date:</strong><br>
+                {{ leave[6].strftime('%d-%b-%Y') if leave[6] else '' }}
+            </p>
+
+            <p><strong>Leave Days:</strong><br>
+                {{ (leave[6] - leave[5]).days + 1 if leave[5] and leave[6] else '' }}
+            </p>
+
+            <p><strong>Status:</strong><br>
+                <span class="status {{ leave[4]|lower|replace(' ', '-') }}">
+                    {{ leave[4] }}
+                </span>
+            </p>
+
+            <!-- ACTION BUTTONS -->
+            {% if leave[4] == 'Send to Proctor' %}
+
+            <button onclick="location.href='{{ url_for('proctor_approve', leave_id=leave[0]) }}'">
+                Approve
+            </button>
+
+            <button onclick="location.href='{{ url_for('proctor_reject', leave_id=leave[0]) }}'"
+                style="background:red;">
+                Reject
+            </button>
+
+            {% endif %}
+
+            <!-- CANCEL ONLY AFTER APPROVAL -->
+            {% if leave[4] == 'Approved' %}
+            <button onclick="location.href='{{ url_for('cancel_leave', leave_id=leave[0]) }}'"
+                style="background:orange;">
+                Cancel Leave
+            </button>
+            {% endif %}
+
+        </div>
+
+        <br>
+        {% endfor %}
+
+        {% else %}
+        <p>No leave records found.</p>
+        {% endif %}
+
+        <br>
+
+        <!-- BACK BUTTON -->
+        <button onclick="history.back()">Back</button>
+
+        <br><br>
+
+        <!-- LOGOUT -->
+        <button onclick="location.href='{{ url_for('logout') }}'">
+            Logout
+        </button>
+
+    </div>
+
+</body>
+
+</html>

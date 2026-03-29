@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Leave Status - Leave Guard</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body class="leave-status">
+
+    <div class="container">
+
+        <h2>Leave Status</h2>
+
+        {% if leaves %}
+        {% set leave = leaves[0] %}
+
+
+        {% if request.args.get('msg') == 'active' %}
+        <p class="alert-message">
+            You already have an active leave application
+        </p>
+        {% endif %}
+        <div class="status-box">
+
+            <p><strong>From Date:</strong><br>
+                {{ leave[5].strftime('%d-%b-%Y') if leave[5] else '' }}
+            </p>
+
+            <p><strong>To Date:</strong><br>
+                {{ leave[6].strftime('%d-%b-%Y') if leave[6] else '' }}
+            </p>
+
+            <p><strong>Leave Days:</strong><br>
+                {{ (leave[6] - leave[5]).days + 1 if leave[5] and leave[6] else '' }}
+            </p>
+
+            <p><strong>Status:</strong><br>
+                <span class="status {{ leave[4]|lower|replace(' ', '-') }}">
+                    {{ leave[4] }}
+                </span>
+            </p>
+            {% if leave[4] != 'Approved' and leave[4] != 'Cancelled' %}
+            <button onclick="location.href='{{ url_for('cancel_leave', leave_id=leave[0]) }}'">
+                Cancel Leave
+            </button>
+            {% endif %}
+
+        </div>
+
+        {% else %}
+        <p>No leave records found.</p>
+        {% endif %}
+
+        <br>
+
+        <br>
+
+        <button onclick="location.href='{{ url_for('leavehistory') }}'">
+            View Leave History
+        </button>
+
+        <br><br>
+
+        <button onclick="location.href='{{ url_for('logout') }}'">
+            Logout
+        </button>
+    </div>
+
+</body>
+
+</html>

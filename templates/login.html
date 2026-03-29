@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Login - Leave Guard</title>
+<!-- Main CSS -->
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+</head>
+
+<body class="login-page">
+
+<div class="login-container">
+
+<img src="{{ url_for('static', filename='images/sticker.png') }}" 
+     alt="Sticker" class="login-sticker">
+
+<h2 class="login-title">Leave Guard Login</h2>
+
+<!-- LOGIN FORM -->
+<form action="/login" method="POST">
+
+    <!-- Role -->
+    <label for="role">Role</label>
+    <select name="role" required>
+        <option value="">Select Role</option>
+        <option value="student">Student</option>
+        <option value="parent">Parent</option>
+        <option value="proctor">Proctor</option>
+    </select>
+
+    <!-- Username -->
+    <label for="username">Username</label>
+    <input type="text" name="username" placeholder="Enter username" required>
+
+    <!-- Password -->
+    <label for="password">Password</label>
+    <input type="password" name="password" placeholder="Enter password" required>
+
+    <!-- Login Button -->
+    <button type="submit">Login</button>
+
+    <!-- Error Message -->
+    {% if error %}
+    <p class="error">{{ error }}</p>
+    {% endif %}
+
+</form>
+
+
+</div>
+
+</body>
+</html>
