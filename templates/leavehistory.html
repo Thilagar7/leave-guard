@@ -24,14 +24,27 @@
             <th>Status</th>
         </tr>
 
-       {% for leave in leaves %}
-<tr>
-    <td>{{ leave[5].strftime('%d-%b-%Y') if leave[5] else '' }}</td>
-    <td>{{ leave[6].strftime('%d-%b-%Y') if leave[6] else '' }}</td>
-    <td>{{ (leave[6] - leave[5]).days + 1 if leave[5] and leave[6] else '' }}</td>
-    <td class="{{ leave[4]|lower }}">{{ leave[4] }}</td>
-</tr>
-{% endfor %}
+        {% for leave in leaves %}
+        <tr>
+            <!-- SQLite dates are strings -->
+            <td>{{ leave[5] }}</td>
+            <td>{{ leave[6] }}</td>
+
+            <!-- Days calculation -->
+            <td>
+                {% if leave[5] and leave[6] %}
+                    {{ (leave[6][:10] | replace('-', '') | int) - (leave[5][:10] | replace('-', '') | int) + 1 }}
+                {% else %}
+                    -
+                {% endif %}
+            </td>
+
+            <!-- Status -->
+            <td class="{{ leave[4]|lower }}">
+                {{ leave[4] }}
+            </td>
+        </tr>
+        {% endfor %}
 
     </table>
 
@@ -41,16 +54,17 @@
 
     <br>
 
+    <!-- BACK -->
     <button onclick="location.href='{{ url_for('status') }}'">
         Back to Status
     </button>
 
     <br><br>
 
+    <!-- LOGOUT -->
     <button onclick="location.href='{{ url_for('logout') }}'">
         Logout
     </button>
-   
 
 </div>
 

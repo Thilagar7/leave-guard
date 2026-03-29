@@ -1,19 +1,43 @@
 from flask import Flask, render_template, request, redirect, session
-import oracledb
+import sqlite3
 import os
 
 app = Flask(__name__)
 app.secret_key = "secret123"
 
 # ----------------------------
-# DATABASE CONNECTION
+# DATABASE (SQLITE)
 # ----------------------------
-connection = oracledb.connect(
-    user="system",
-    password="ADMIN",
-    dsn="localhost/XE"
-)
+connection = sqlite3.connect("database.db", check_same_thread=False)
 cursor = connection.cursor()
+
+# ----------------------------
+# CREATE TABLES
+# ----------------------------
+cursor.execute("""
+CREATE TABLE IF NOT EXISTS users (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    username TEXT,
+    password TEXT,
+    role TEXT,
+    parent_username TEXT,
+    proctor_username TEXT
+)
+""")
+
+cursor.execute("""
+CREATE TABLE IF NOT EXISTS leaves (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    student TEXT,
+    reason TEXT,
+    document TEXT,
+    status TEXT,
+    from_date TEXT,
+    to_date TEXT
+)
+""")
+
+connection.commit()
 
 # ----------------------------
 # FILE UPLOAD
@@ -53,7 +77,7 @@ def login():
     password = request.form["password"]
 
     cursor.execute(
-        "SELECT * FROM users WHERE LOWER(username)=:1 AND password=:2 AND LOWER(role)=:3",
+        "SELECT * FROM users WHERE LOWER(username)=? AND password=? AND LOWER(role)=?",
         (username.lower(), password, role.lower())
     )
 
@@ -114,7 +138,7 @@ def submit_leave():
     # ----------------------------
     cursor.execute("""
         SELECT * FROM leaves
-        WHERE student = :1
+        WHERE student = ?
         AND status IN ('Pending', 'Waiting Parent Approval', 'Send to Proctor')
     """, (student,))
     
@@ -126,12 +150,9 @@ def submit_leave():
     # ----------------------------
     cursor.execute("""
         SELECT * FROM leaves
-        WHERE student = :1
+        WHERE student = ?
         AND status != 'Cancelled'
-        AND (
-            TO_DATE(:2,'YYYY-MM-DD') <= to_date
-            AND TO_DATE(:3,'YYYY-MM-DD') >= from_date
-        )
+        AND (? <= to_date AND ? >= from_date)
     """, (student, from_date, to_date))
 
     if cursor.fetchone():
@@ -159,7 +180,7 @@ def submit_leave():
     # ----------------------------
     cursor.execute("""
         INSERT INTO leaves(student, reason, document, status, from_date, to_date)
-        VALUES(:1, :2, :3, :4, TO_DATE(:5,'YYYY-MM-DD'), TO_DATE(:6,'YYYY-MM-DD'))
+        VALUES(?, ?, ?, ?, ?, ?)
     """, (student, reason, filepath, status, from_date, to_date))
 
     connection.commit()
@@ -176,8 +197,8 @@ def status():
     student = session["username"]
 
     cursor.execute(
-        "SELECT * FROM leaves WHERE student=:1 ORDER BY id DESC",
-        (student,)
+        "SELECT * FROM leaves WHERE LOWER(student)=? ORDER BY id DESC",
+        (student.lower(),)
     )
 
     leaves = cursor.fetchall()
@@ -191,19 +212,14 @@ def status():
 @app.route("/leavehistory")
 def leavehistory():
 
-    if "username" not in session:
-        return redirect("/")
-
     student = session["username"]
 
     cursor.execute(
-        "SELECT * FROM leaves WHERE LOWER(student)=:1 ORDER BY id DESC",
+        "SELECT * FROM leaves WHERE LOWER(student)=? ORDER BY id DESC",
         (student.lower(),)
     )
 
     leaves = cursor.fetchall()
-
-    print("HISTORY DATA:", leaves)   # DEBUG
 
     return render_template("leavehistory.html", leaves=leaves)
 
@@ -219,7 +235,7 @@ def parent_view():
     cursor.execute("""
         SELECT * FROM leaves
         WHERE student IN (
-            SELECT username FROM users WHERE parent_username=:1
+            SELECT username FROM users WHERE parent_username=?
         )
         AND status='Waiting Parent Approval'
     """, (parent,))
@@ -228,12 +244,13 @@ def parent_view():
     cursor.execute("""
         SELECT * FROM leaves
         WHERE student IN (
-            SELECT username FROM users WHERE parent_username=:1
+            SELECT username FROM users WHERE parent_username=?
         )
     """, (parent,))
     history = cursor.fetchall()
 
     return render_template("parent_view.html", pending=pending, history=history)
+
 
 # ----------------------------
 # PARENT APPROVE
@@ -242,12 +259,12 @@ def parent_view():
 def parent_approve(leave_id):
 
     cursor.execute(
-        "SELECT reason FROM leaves WHERE id=:1",
+        "SELECT reason FROM leaves WHERE id=?",
         (leave_id,)
     )
     reason = cursor.fetchone()[0].lower()
 
-    # 🔥 FINAL LOGIC
+    # FINAL LOGIC
     if "medical" in reason or "emergency" in reason:
         if is_medical_valid(reason):
             new_status = "Approved"
@@ -257,7 +274,7 @@ def parent_approve(leave_id):
         new_status = "Send to Proctor"
 
     cursor.execute(
-        "UPDATE leaves SET status=:1 WHERE id=:2",
+        "UPDATE leaves SET status=? WHERE id=?",
         (new_status, leave_id)
     )
 
@@ -277,7 +294,7 @@ def proctor_view():
     cursor.execute("""
         SELECT * FROM leaves
         WHERE student IN (
-            SELECT username FROM users WHERE proctor_username=:1
+            SELECT username FROM users WHERE proctor_username=?
         )
     """, (proctor,))
 
@@ -293,7 +310,7 @@ def proctor_view():
 def proctor_approve(leave_id):
 
     cursor.execute(
-        "UPDATE leaves SET status='Approved' WHERE id=:1",
+        "UPDATE leaves SET status='Approved' WHERE id=?",
         (leave_id,)
     )
 
@@ -309,7 +326,7 @@ def proctor_approve(leave_id):
 def proctor_reject(leave_id):
 
     cursor.execute(
-        "UPDATE leaves SET status='Rejected' WHERE id=:1",
+        "UPDATE leaves SET status='Rejected' WHERE id=?",
         (leave_id,)
     )
 
@@ -325,13 +342,13 @@ def proctor_reject(leave_id):
 def cancel_leave(leave_id):
 
     cursor.execute(
-        "UPDATE leaves SET status='Cancelled' WHERE id=:1",
+        "UPDATE leaves SET status='Cancelled' WHERE id=?",
         (leave_id,)
     )
 
     connection.commit()
 
-    return redirect("/leavehistory")   
+    return redirect("/leavehistory")
 
 
 # ----------------------------
