@@ -7,7 +7,30 @@ app.secret_key = "secret123"
 
 def get_db():
     return sqlite3.connect("database.db", timeout=10)
+def create_default_users():
+    with get_db() as db:
+        cursor = db.cursor()
 
+        cursor.execute("""
+        INSERT OR IGNORE INTO users (username, password, role, parent_username, proctor_username)
+        VALUES
+        -- STUDENTS
+        ('thilagar', '0085', 'student', 'senthilnathan', 'chandrasekaran'),
+        ('manasa', '0047', 'student', 'balaji', 'ganesan'),
+        ('bala', '0097', 'student', 'rishin', 'abdul'),
+
+        -- PARENTS
+        ('senthilnathan', '0085', 'parent', NULL, NULL),
+        ('balaji', '0047', 'parent', NULL, NULL),
+        ('ganesan', '0097', 'parent', NULL, NULL),
+
+        -- PROCTORS
+        ('chandrasekaran', '0085', 'proctor', NULL, NULL),
+        ('rishin', '0047', 'proctor', NULL, NULL),
+        ('abdul', '0097', 'proctor', NULL, NULL)
+        """)
+
+        db.commit()
 # ----------------------------
 # EMERGENCY KEYWORD CHECK
 # ----------------------------
@@ -31,26 +54,30 @@ def home():
 
 @app.route("/login", methods=["POST"])
 def login():
-    role = request.form["role"]
     username = request.form["username"].lower()
     password = request.form["password"]
 
     with get_db() as db:
         cursor = db.cursor()
-        cursor.execute(
-            "SELECT * FROM users WHERE LOWER(username)=? AND password=? AND LOWER(role)=?",
-            (username, password, role.lower())
-        )
+
+        cursor.execute("""
+        SELECT role FROM users
+        WHERE LOWER(username)=? AND password=?
+        """, (username, password))
+
         user = cursor.fetchone()
 
     if user:
+        role = user[0]
         session["username"] = username
         session["role"] = role
 
         if role == "student":
             return redirect("/student_dashboard")
+
         elif role == "parent":
             return redirect("/parent_view")
+
         elif role == "proctor":
             return redirect("/proctor_view")
 
