@@ -1,39 +1,42 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
+  <head>
+    <meta charset="UTF-8" />
     <title>Student Dashboard - Leave Guard</title>
 
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-</head>
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='css/style.css') }}"
+    />
+  </head>
 
-<body class="leave-page">
+  <body class="leave-page">
+    <div class="container">
+      <h2>Student Dashboard</h2>
 
-<div class="container">
-
-    <h2>Student Dashboard</h2>
-
-    <div class="menu-buttons">
-
-        <button onclick="location.href='{{ url_for('leave_form') }}'">
-            Apply Leave
+      <div class="menu-buttons">
+        {% if has_active_leave %}
+        <button disabled style="background: gray">
+          Apply Leave (Active Leave Exists)
         </button>
+        {% else %}
+        <button onclick="location.href='{{ url_for('leave_form') }}'">
+          Apply Leave
+        </button>
+        {% endif %}
 
         <button onclick="location.href='{{ url_for('status') }}'">
-            Check Status
+          Check Status
         </button>
 
         <button onclick="location.href='{{ url_for('leavehistory') }}'">
-            Leave History
+          Leave History
         </button>
 
         <button onclick="location.href='{{ url_for('logout') }}'">
-            Logout
+          Logout
         </button>
-        
+      </div>
     </div>
-
-</div>
-
-</body>
+  </body>
 </html>

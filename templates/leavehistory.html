@@ -2,8 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Leave History - Leave Guard</title>
-
+    <title>Leave History</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 
@@ -13,35 +12,24 @@
 
     <h2>Leave History</h2>
 
-    {% if leaves %}
+    {% if leaves and leaves|length > 0 %}
 
     <table class="history-table">
 
         <tr>
+            <th>Student</th>
             <th>From Date</th>
             <th>To Date</th>
-            <th>Days</th>
             <th>Status</th>
         </tr>
 
         {% for leave in leaves %}
         <tr>
-            <!-- SQLite dates are strings -->
-            <td>{{ leave[5] }}</td>
-            <td>{{ leave[6] }}</td>
-
-            <!-- Days calculation -->
-            <td>
-                {% if leave[5] and leave[6] %}
-                    {{ (leave[6][:10] | replace('-', '') | int) - (leave[5][:10] | replace('-', '') | int) + 1 }}
-                {% else %}
-                    -
-                {% endif %}
-            </td>
-
-            <!-- Status -->
-            <td class="{{ leave[4]|lower }}">
-                {{ leave[4] }}
+            <td>{{ leave.student.upper() }}</td>
+            <td>{{ leave.from }}</td>
+            <td>{{ leave.to }}</td>
+            <td class="{{ leave.status|lower|replace(' ', '-') }}">
+                {{ leave.status }}
             </td>
         </tr>
         {% endfor %}
@@ -54,14 +42,14 @@
 
     <br>
 
-    <!-- BACK -->
-    <button onclick="location.href='{{ url_for('status') }}'">
-        Back to Status
+    <!-- 🔹 BACK -->
+    <button onclick="history.back()">
+        Back
     </button>
 
     <br><br>
 
-    <!-- LOGOUT -->
+    <!-- 🔹 LOGOUT -->
     <button onclick="location.href='{{ url_for('logout') }}'">
         Logout
     </button>

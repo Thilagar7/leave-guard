@@ -1,89 +1,69 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Proctor Dashboard</title>
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='css/style.css') }}"
+    />
+  </head>
 
-<head>
-    <meta charset="UTF-8">
-    <title>Proctor Dashboard - Leave Guard</title>
-
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-</head>
-
-<body class="leave-page">
-
+  <body class="proctor-page">
     <div class="container">
+      <h2>Proctor Dashboard</h2>
 
-        <h2>Proctor Dashboard</h2>
+      {% if leaves|length > 0 %} {% for leave in leaves %}
 
-        {% if leaves %}
+      <div class="status-box">
+        <p><strong>Student:</strong> {{ leave.student.upper() }}</p>
+        <p><strong>From:</strong> {{ leave.from }}</p>
+        <p><strong>To:</strong> {{ leave.to }}</p>
 
-        {% for leave in leaves %}
-        <div class="status-box">
+        <p>
+          <strong>Status:</strong>
+          <span class="status {{ leave.status|lower|replace(' ', '-') }}">
+            {{ leave.status }}
+          </span>
+        </p>
 
-            <p><strong>Student:</strong> {{ leave[1] }}</p>
-
-            <p><strong>From Date:</strong><br>
-                {{ leave[5].strftime('%d-%b-%Y') if leave[5] else '' }}
-            </p>
-
-            <p><strong>To Date:</strong><br>
-                {{ leave[6].strftime('%d-%b-%Y') if leave[6] else '' }}
-            </p>
-
-            <p><strong>Leave Days:</strong><br>
-                {{ (leave[6] - leave[5]).days + 1 if leave[5] and leave[6] else '' }}
-            </p>
-
-            <p><strong>Status:</strong><br>
-                <span class="status {{ leave[4]|lower|replace(' ', '-') }}">
-                    {{ leave[4] }}
-                </span>
-            </p>
-
-            <!-- ACTION BUTTONS -->
-            {% if leave[4] == 'Send to Proctor' %}
-
-            <button onclick="location.href='{{ url_for('proctor_approve', leave_id=leave[0]) }}'">
-                Approve
-            </button>
-
-            <button onclick="location.href='{{ url_for('proctor_reject', leave_id=leave[0]) }}'"
-                style="background:red;">
-                Reject
-            </button>
-
-            {% endif %}
-
-            <!-- CANCEL ONLY AFTER APPROVAL -->
-            {% if leave[4] == 'Approved' %}
-            <button onclick="location.href='{{ url_for('cancel_leave', leave_id=leave[0]) }}'"
-                style="background:orange;">
-                Cancel Leave
-            </button>
-            {% endif %}
-
-        </div>
-
-        <br>
-        {% endfor %}
-
-        {% else %}
-        <p>No leave records found.</p>
-        {% endif %}
-
-        <br>
-
-        <!-- BACK BUTTON -->
-        <button onclick="history.back()">Back</button>
-
-        <br><br>
-
-        <!-- LOGOUT -->
-        <button onclick="location.href='{{ url_for('logout') }}'">
-            Logout
+        {% if leave.status == 'Send to Proctor' %}
+        <button
+          onclick="location.href='{{ url_for('proctor_approve', id=leave.id) }}'"
+        >
+          Approve
         </button>
 
+        <button
+          onclick="location.href='{{ url_for('proctor_reject', id=leave.id) }}'"
+        >
+          Reject
+        </button>
+        {% endif %} {% if leave.status == 'Approved' %}
+        <button
+          onclick="location.href='{{ url_for('cancel_leave', id=leave.id) }}'"
+        >
+          Cancel Leave
+        </button>
+        {% endif %}
+      </div>
+
+      <br />
+
+      {% endfor %} {% else %}
+      <p>No records available.</p>
+      {% endif %}
+
+      <br />
+      <br /><br />
+
+      <button onclick="location.href='{{ url_for('leavehistory') }}'">
+        Leave History
+      </button>
+
+      <br /><br />
+
+      <button onclick="location.href='{{ url_for('logout') }}'">Logout</button>
     </div>
-
-</body>
-
+  </body>
 </html>

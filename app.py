@@ -1,87 +1,47 @@
 from flask import Flask, render_template, request, redirect, session
 import sqlite3
-import os
+from datetime import datetime
 
 app = Flask(__name__)
 app.secret_key = "secret123"
 
-# ----------------------------
-# DATABASE (SQLITE)
-# ----------------------------
-connection = sqlite3.connect("database.db", check_same_thread=False)
-cursor = connection.cursor()
+def get_db():
+    return sqlite3.connect("database.db", timeout=10)
 
 # ----------------------------
-# CREATE TABLES
+# EMERGENCY KEYWORD CHECK
 # ----------------------------
-cursor.execute("""
-CREATE TABLE IF NOT EXISTS users (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    username TEXT,
-    password TEXT,
-    role TEXT,
-    parent_username TEXT,
-    proctor_username TEXT
-)
-""")
+# 🔹 VALID KEYWORDS
+VALID_KEYWORDS = ["medical", "hospital", "accident", "injury"]
 
-cursor.execute("""
-CREATE TABLE IF NOT EXISTS leaves (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    student TEXT,
-    reason TEXT,
-    document TEXT,
-    status TEXT,
-    from_date TEXT,
-    to_date TEXT
-)
-""")
-
-connection.commit()
-
-# ----------------------------
-# FILE UPLOAD
-# ----------------------------
-UPLOAD_FOLDER = "uploads"
-os.makedirs(UPLOAD_FOLDER, exist_ok=True)
-
-# ----------------------------
-# KEYWORD CHECK (REASON ONLY)
-# ----------------------------
-def is_medical_valid(reason):
-    keywords = ["hospital", "medical", "injury", "accident"]
+def has_valid_keyword(reason):
     reason = reason.lower()
-
-    for word in keywords:
-        if word in reason:
-            return True
-    return False
-
-
-# ----------------------------
-# HOME
-# ----------------------------
-@app.route("/")
-def home():
-    return render_template("login.html")
-
+    return any(word in reason for word in VALID_KEYWORDS)
+def is_emergency(reason):
+    reason = reason.lower()
+    return "emergency" in reason or "urgent" in reason
+    return any(word in reason for word in VALID_KEYWORDS)
 
 # ----------------------------
 # LOGIN
 # ----------------------------
+@app.route("/", methods=["GET"])
+def home():
+    return render_template("login.html")
+
 @app.route("/login", methods=["POST"])
 def login():
-
     role = request.form["role"]
-    username = request.form["username"]
+    username = request.form["username"].lower()
     password = request.form["password"]
 
-    cursor.execute(
-        "SELECT * FROM users WHERE LOWER(username)=? AND password=? AND LOWER(role)=?",
-        (username.lower(), password, role.lower())
-    )
-
-    user = cursor.fetchone()
+    with get_db() as db:
+        cursor = db.cursor()
+        cursor.execute(
+            "SELECT * FROM users WHERE LOWER(username)=? AND password=? AND LOWER(role)=?",
+            (username, password, role.lower())
+        )
+        user = cursor.fetchone()
 
     if user:
         session["username"] = username
@@ -94,265 +54,354 @@ def login():
         elif role == "proctor":
             return redirect("/proctor_view")
 
-    return render_template("login.html", error="Invalid credentials")
-
-
-# ----------------------------
-# LOGOUT
-# ----------------------------
-@app.route("/logout")
-def logout():
-    session.clear()
-    return redirect("/")
-
+    return "Invalid login"
 
 # ----------------------------
 # STUDENT DASHBOARD
 # ----------------------------
 @app.route("/student_dashboard")
 def student_dashboard():
-    return render_template("student_dashboard.html")
+    if "username" not in session:
+        return redirect("/")
 
+    student = session["username"].lower()
+
+    with get_db() as db:
+        cursor = db.cursor()
+
+        # Check active leave
+        cursor.execute("""
+            SELECT * FROM leaves
+            WHERE LOWER(student)=?
+            AND status IN (
+                'Waiting Parent Approval',
+                'Send to Proctor',
+                'Approved'
+            )
+        """, (student,))
+
+        active_leave = cursor.fetchone()
+
+    return render_template(
+        "student_dashboard.html",
+        has_active_leave = True if active_leave else False
+    )
 
 # ----------------------------
-# LEAVE FORM
+# APPLY LEAVE
 # ----------------------------
 @app.route("/leave_form")
 def leave_form():
     return render_template("leave_form.html")
 
-
-# ----------------------------
-# SUBMIT LEAVE
-# ----------------------------
 @app.route("/submit_leave", methods=["POST"])
 def submit_leave():
+    if "username" not in session:
+        return redirect("/")
 
-    student = session["username"]
+    student = session["username"].lower()
     reason = request.form["reason"]
     from_date = request.form["from_date"]
     to_date = request.form["to_date"]
 
-    # ----------------------------
-    # CHECK ACTIVE LEAVE
-    # ----------------------------
-    cursor.execute("""
-        SELECT * FROM leaves
-        WHERE student = ?
-        AND status IN ('Pending', 'Waiting Parent Approval', 'Send to Proctor')
-    """, (student,))
-    
-    if cursor.fetchone():
-        return redirect("/status?msg=active")
+    with get_db() as db:
+        cursor = db.cursor()
 
-    # ----------------------------
-    # CHECK CLASH
-    # ----------------------------
-    cursor.execute("""
-        SELECT * FROM leaves
-        WHERE student = ?
-        AND status != 'Cancelled'
-        AND (? <= to_date AND ? >= from_date)
-    """, (student, from_date, to_date))
+        # 🔴 STRICT ACTIVE CHECK
+        cursor.execute("""
+            SELECT * FROM leaves
+            WHERE LOWER(student)=?
+            AND status IN (
+                'Waiting Parent Approval',
+                'Send to Proctor',
+                'Approved'
+            )
+        """, (student,))
 
-    if cursor.fetchone():
-        return redirect("/status?msg=clash")
+        active = cursor.fetchone()
 
-    # ----------------------------
-    # FILE UPLOAD (STORE ONLY)
-    # ----------------------------
-    file = request.files.get("document")
+        if active:
+            return redirect("/status?msg=active")
 
-    if file and file.filename != "":
-        filename = file.filename.replace(":", "_")
-        filepath = os.path.join(UPLOAD_FOLDER, filename)
-        file.save(filepath)
-    else:
-        filepath = None
+        # ✅ INSERT
+        cursor.execute("""
+            INSERT INTO leaves(student, reason, document, status, from_date, to_date)
+            VALUES (?, ?, ?, ?, ?, ?)
+        """, (student, reason, None, "Waiting Parent Approval", from_date, to_date))
 
-    # ----------------------------
-    # INITIAL STATUS
-    # ----------------------------
-    status = "Waiting Parent Approval"
-
-    # ----------------------------
-    # INSERT
-    # ----------------------------
-    cursor.execute("""
-        INSERT INTO leaves(student, reason, document, status, from_date, to_date)
-        VALUES(?, ?, ?, ?, ?, ?)
-    """, (student, reason, filepath, status, from_date, to_date))
-
-    connection.commit()
+        db.commit()
 
     return redirect("/status")
 
-
 # ----------------------------
-# STATUS PAGE
+# STATUS
 # ----------------------------
 @app.route("/status")
 def status():
+    if "username" not in session:
+        return redirect("/")
 
-    student = session["username"]
+    user = session["username"].lower()
 
-    cursor.execute(
-        "SELECT * FROM leaves WHERE LOWER(student)=? ORDER BY id DESC",
-        (student.lower(),)
-    )
+    with get_db() as db:
+        cursor = db.cursor()
 
-    leaves = cursor.fetchall()
+        cursor.execute("""
+            SELECT * FROM leaves
+            WHERE LOWER(student)=?
+            ORDER BY id DESC
+            LIMIT 1
+        """, (user,))
 
-    return render_template("status.html", leaves=leaves)
+        row = cursor.fetchone()
 
+        leave = None
 
+        if row:
+            from datetime import datetime
+
+            from_date = datetime.strptime(row[5], "%Y-%m-%d")
+            to_date = datetime.strptime(row[6], "%Y-%m-%d")
+
+            days = (to_date - from_date).days + 1
+
+            leave = {
+                "id": row[0],
+                "student": row[1],
+                "reason": row[2],
+                "status": row[4],
+                "from": row[5],
+                "to": row[6],
+                "days": days
+            }
+
+    return render_template("status.html", leave=leave)
 # ----------------------------
-# LEAVE HISTORY
+# HISTORY
 # ----------------------------
 @app.route("/leavehistory")
 def leavehistory():
+    if "username" not in session:
+        return redirect("/")
 
-    student = session["username"]
+    user = session["username"].lower()
 
-    cursor.execute(
-        "SELECT * FROM leaves WHERE LOWER(student)=? ORDER BY id DESC",
-        (student.lower(),)
-    )
+    with get_db() as db:
+        cursor = db.cursor()
 
-    leaves = cursor.fetchall()
+        # 🔹 Get role
+        cursor.execute("SELECT role FROM users WHERE LOWER(username)=?", (user,))
+        role = cursor.fetchone()[0]
 
-    return render_template("leavehistory.html", leaves=leaves)
+        # 🔹 STUDENT
+        if role == "student":
+            cursor.execute("""
+                SELECT * FROM leaves
+                WHERE LOWER(student)=?
+                ORDER BY id DESC
+            """, (user,))
 
+        # 🔹 PARENT
+        elif role == "parent":
+            cursor.execute("""
+                SELECT * FROM leaves
+                WHERE LOWER(student) IN (
+                    SELECT LOWER(username)
+                    FROM users
+                    WHERE LOWER(parent_username)=?
+                )
+                ORDER BY id DESC
+            """, (user,))
 
+        # 🔹 PROCTOR
+        elif role == "proctor":
+            cursor.execute("""
+                SELECT * FROM leaves
+                WHERE LOWER(student) IN (
+                    SELECT LOWER(username)
+                    FROM users
+                    WHERE LOWER(proctor_username)=?
+                )
+                ORDER BY id DESC
+            """, (user,))
+
+        leaves = cursor.fetchall()
+
+    # 🔹 Convert to dictionary (important for HTML)
+    data = []
+    for r in leaves:
+        data.append({
+            "student": r[1],
+            "from": r[5],
+            "to": r[6],
+            "status": r[4]
+        })
+
+    return render_template("leavehistory.html", leaves=data)
 # ----------------------------
-# PARENT VIEW
+# PARENT
 # ----------------------------
 @app.route("/parent_view")
 def parent_view():
+    if "username" not in session:
+        return redirect("/")
 
-    parent = session["username"]
+    parent = session["username"].lower()
 
-    cursor.execute("""
-        SELECT * FROM leaves
-        WHERE student IN (
-            SELECT username FROM users WHERE parent_username=?
-        )
-        AND status='Waiting Parent Approval'
-    """, (parent,))
-    pending = cursor.fetchall()
+    with get_db() as db:
+        cursor = db.cursor()
 
-    cursor.execute("""
-        SELECT * FROM leaves
-        WHERE student IN (
-            SELECT username FROM users WHERE parent_username=?
-        )
-    """, (parent,))
-    history = cursor.fetchall()
+        # 🔹 1. Try to get CURRENT PENDING request
+        cursor.execute("""
+            SELECT * FROM leaves
+            WHERE LOWER(student) IN (
+                SELECT LOWER(username)
+                FROM users
+                WHERE LOWER(parent_username)=?
+            )
+            AND status = 'Waiting Parent Approval'
+            ORDER BY id DESC
+            LIMIT 1
+        """, (parent,))
 
-    return render_template("parent_view.html", pending=pending, history=history)
+        row = cursor.fetchone()
 
+        # 🔹 2. If no pending → get latest leave
+        if not row:
+            cursor.execute("""
+                SELECT * FROM leaves
+                WHERE LOWER(student) IN (
+                    SELECT LOWER(username)
+                    FROM users
+                    WHERE LOWER(parent_username)=?
+                )
+                ORDER BY id DESC
+                LIMIT 1
+            """, (parent,))
 
-# ----------------------------
-# PARENT APPROVE
-# ----------------------------
-@app.route("/parent_approve/<int:leave_id>")
-def parent_approve(leave_id):
+            row = cursor.fetchone()
 
-    cursor.execute(
-        "SELECT reason FROM leaves WHERE id=?",
-        (leave_id,)
-    )
-    reason = cursor.fetchone()[0].lower()
+    # 🔹 3. Convert to dictionary
+    current = None
+    if row:
+        current = {
+            "id": row[0],
+            "student": row[1],
+            "reason": row[2],
+            "status": row[4],
+            "from": row[5],
+            "to": row[6]
+        }
 
-    # FINAL LOGIC
-    if "medical" in reason or "emergency" in reason:
-        if is_medical_valid(reason):
-            new_status = "Approved"
+    return render_template("parent_view.html", current=current)
+@app.route("/parent_approve/<int:id>")
+def parent_approve(id):
+    with get_db() as db:
+        cursor = db.cursor()
+
+        cursor.execute("SELECT reason FROM leaves WHERE id=?", (id,))
+        reason = cursor.fetchone()[0].lower()
+
+        # 🔥 FINAL DECISION LOGIC
+        if is_emergency(reason) and has_valid_keyword(reason):
+            status = "Approved"
+
         else:
-            new_status = "Send to Proctor"
-    else:
-        new_status = "Send to Proctor"
+            status = "Send to Proctor"
 
-    cursor.execute(
-        "UPDATE leaves SET status=? WHERE id=?",
-        (new_status, leave_id)
-    )
-
-    connection.commit()
+        cursor.execute("UPDATE leaves SET status=? WHERE id=?", (status, id))
+        db.commit()
 
     return redirect("/parent_view")
-
+@app.route("/parent_reject/<int:id>")
+def parent_reject(id):
+    with get_db() as db:
+        cursor = db.cursor()
+        cursor.execute("UPDATE leaves SET status='Rejected' WHERE id=?", (id,))
+        db.commit()
+    return redirect("/parent_view")
 
 # ----------------------------
-# PROCTOR VIEW
+# PROCTOR
 # ----------------------------
 @app.route("/proctor_view")
 def proctor_view():
+    proctor = session["username"].lower()
 
-    proctor = session["username"]
+    with get_db() as db:
+        cursor = db.cursor()
 
-    cursor.execute("""
-        SELECT * FROM leaves
-        WHERE student IN (
-            SELECT username FROM users WHERE proctor_username=?
-        )
-    """, (proctor,))
+        cursor.execute("""
+            SELECT * FROM leaves
+            WHERE LOWER(student) IN (
+                SELECT LOWER(username) FROM users WHERE LOWER(proctor_username)=?
+            )
+        """, (proctor,))
+        raw = cursor.fetchall()
 
-    leaves = cursor.fetchall()
+    leaves = [{
+        "id": r[0],
+        "student": r[1],
+        "status": r[4],
+        "from": r[5],
+        "to": r[6]
+    } for r in raw]
 
     return render_template("proctor_view.html", leaves=leaves)
 
-
-# ----------------------------
-# PROCTOR APPROVE
-# ----------------------------
-@app.route("/proctor_approve/<int:leave_id>")
-def proctor_approve(leave_id):
-
-    cursor.execute(
-        "UPDATE leaves SET status='Approved' WHERE id=?",
-        (leave_id,)
-    )
-
-    connection.commit()
-
+@app.route("/proctor_approve/<int:id>")
+def proctor_approve(id):
+    with get_db() as db:
+        cursor = db.cursor()
+        cursor.execute("UPDATE leaves SET status='Approved' WHERE id=?", (id,))
+        db.commit()
     return redirect("/proctor_view")
 
-
-# ----------------------------
-# PROCTOR REJECT
-# ----------------------------
-@app.route("/proctor_reject/<int:leave_id>")
-def proctor_reject(leave_id):
-
-    cursor.execute(
-        "UPDATE leaves SET status='Rejected' WHERE id=?",
-        (leave_id,)
-    )
-
-    connection.commit()
-
+@app.route("/proctor_reject/<int:id>")
+def proctor_reject(id):
+    with get_db() as db:
+        cursor = db.cursor()
+        cursor.execute("UPDATE leaves SET status='Rejected' WHERE id=?", (id,))
+        db.commit()
     return redirect("/proctor_view")
 
-
 # ----------------------------
-# CANCEL LEAVE
+# CANCEL
 # ----------------------------
-@app.route("/cancel_leave/<int:leave_id>")
-def cancel_leave(leave_id):
+@app.route("/cancel_leave/<int:id>")
+def cancel_leave(id):
+    user = session["username"].lower()
 
-    cursor.execute(
-        "UPDATE leaves SET status='Cancelled' WHERE id=?",
-        (leave_id,)
-    )
+    with get_db() as db:
+        cursor = db.cursor()
 
-    connection.commit()
+        cursor.execute("SELECT role FROM users WHERE username=?", (user,))
+        role = cursor.fetchone()[0]
 
-    return redirect("/leavehistory")
+        cursor.execute("SELECT student, status FROM leaves WHERE id=?", (id,))
+        student, status = cursor.fetchone()
 
+        if role == "student" and user == student:
+            pass
+        elif role == "proctor" and status == "Approved":
+            pass
+        else:
+            return "Unauthorized"
 
+        cursor.execute("UPDATE leaves SET status='Cancelled' WHERE id=?", (id,))
+        db.commit()
+
+    return redirect("/status")
+@app.route("/logout")
+def logout():
+    session.clear()
+    return redirect("/")
 # ----------------------------
 # RUN
 # ----------------------------
 if __name__ == "__main__":
-    app.run()
+    app.run(debug=True)
+import os
+
+if __name__ == "__main__":
+    app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5000)))
